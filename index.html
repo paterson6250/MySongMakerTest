@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>내 글로 노래 만들기 (베타)</title>
+<style>
+  :root{
+    --bg:#fff8ec; --card:#ffffff; --ink:#2b2b3a; --sub:#6b6b80;
+    --pri:#ff7a59; --pri-d:#e8603f; --blue:#4c8dff; --green:#22b07d; --line:#f0e3cc;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+    -webkit-tap-highlight-color:transparent}
+  header{text-align:center;padding:28px 16px 8px}
+  header h1{margin:0;font-size:34px;letter-spacing:-1px}
+  header p{margin:8px 0 0;color:var(--sub);font-size:18px}
+  main{max-width:760px;margin:0 auto;padding:12px 16px 60px}
+  .card{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:22px;margin:18px 0;
+    box-shadow:0 4px 0 var(--line)}
+  .card.off{opacity:.4;pointer-events:none}
+  .step{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .num{flex:none;width:44px;height:44px;border-radius:50%;background:var(--pri);color:#fff;
+    font-size:24px;font-weight:800;display:flex;align-items:center;justify-content:center}
+  .step h2{margin:0;font-size:24px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:18px;
+    padding:16px 22px;font-size:21px;font-weight:800;cursor:pointer;color:#fff;background:var(--pri);
+    box-shadow:0 5px 0 var(--pri-d);font-family:inherit;transition:transform .05s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--pri-d)}
+  .btn.blue{background:var(--blue);box-shadow:0 5px 0 #3570d6}
+  .btn.green{background:var(--green);box-shadow:0 5px 0 #178a60}
+  .btn.ghost{background:#f3eee4;color:var(--ink);box-shadow:0 5px 0 #ddd3c0}
+  .btn.big{width:100%;padding:22px;font-size:25px}
+  .pick2 .btn.big{flex-direction:column;gap:4px;min-height:120px;min-width:220px}
+  .pick2 .btn small{font-size:15px;font-weight:600;opacity:.9}
+  .btn.purple{background:#8b6cf0;box-shadow:0 5px 0 #6a4fd0}
+  .btn.purple:active{box-shadow:0 1px 0 #6a4fd0}
+  .btn:disabled{opacity:.5}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row .btn{flex:1}
+  .subbox{display:none;border:3px solid #f6c64a;border-radius:20px;padding:16px;margin-top:16px;background:#fffdf6}
+  .subtitle{font-size:21px;font-weight:800;margin-bottom:6px}
+  .cropWrap{display:flex;justify-content:center;background:#3a3a46;border-radius:14px;overflow:hidden}
+  #cropCv{display:block;touch-action:none;max-width:100%}
+  #preview{display:block;width:100%;max-height:420px;object-fit:contain;border-radius:14px;
+    border:2px solid var(--line);background:#fff}
+  .btn.thin{padding:12px 16px;font-size:18px}
+  .switch{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;flex:1;min-width:170px}
+  .switch input{width:26px;height:26px}
+  textarea,input[type=text]{width:100%;border:3px solid var(--line);border-radius:16px;padding:14px;
+    font-size:24px;line-height:1.6;font-family:inherit;color:var(--ink);background:#fffdf8}
+  textarea:focus,input:focus{outline:none;border-color:var(--blue)}
+  label.t{display:block;font-weight:800;font-size:19px;margin:14px 0 6px}
+  .hint{color:var(--sub);font-size:17px;margin:8px 0 0;line-height:1.5}
+  .read{background:#f6f3ff;border-radius:14px;padding:12px 14px;font-size:18px;color:#4a4470;
+    white-space:pre-wrap;display:none;margin-bottom:6px}
+  .loading{display:none;text-align:center;font-size:22px;padding:20px 0;font-weight:700}
+  .loading .dot{display:inline-block;animation:b 1s infinite}
+  .loading .dot:nth-child(2){animation-delay:.15s}.loading .dot:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .err{display:none;background:#ffecec;color:#b42318;border-radius:14px;padding:12px 14px;font-size:18px;margin-top:12px}
+  .moods{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .mood{border:3px solid var(--line);background:#fffdf8;border-radius:18px;padding:14px;font-size:20px;
+    font-weight:800;cursor:pointer;text-align:left;font-family:inherit;color:var(--ink)}
+  .mood small{display:block;font-weight:500;color:var(--sub);font-size:15px;margin-top:4px}
+  .mood.on{border-color:var(--blue);background:#eaf1ff}
+  .guide{background:#fff4d6;border-radius:16px;padding:14px 18px;margin-top:16px;font-size:19px;line-height:1.7}
+  .guide ol{margin:6px 0 0;padding-left:24px}
+  .toast{position:fixed;left:50%;bottom:30px;transform:translateX(-50%) translateY(120px);background:#2b2b3a;
+    color:#fff;padding:14px 24px;border-radius:30px;font-size:20px;font-weight:700;transition:transform .25s;z-index:99}
+  .toast.show{transform:translateX(-50%) translateY(0)}
+  footer{text-align:center;padding:10px}
+  .homeBtn{position:fixed;top:12px;left:12px;z-index:50;border:none;border-radius:30px;padding:12px 18px;
+    font-size:19px;font-weight:800;background:#fff;color:var(--ink);box-shadow:0 3px 0 #ddd3c0,0 2px 10px rgba(0,0,0,.12);
+    font-family:inherit;cursor:pointer}
+  .homeBtn:active{transform:translateY(2px)}
+  header{padding-top:64px}
+  .helper{display:flex;gap:10px;align-items:flex-start;margin-top:18px}
+  .animal{flex:none;font-size:58px;line-height:1;animation:hop 1.6s ease-in-out infinite}
+  @keyframes hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .bubble{position:relative;flex:1;background:#eaf6ff;border:3px solid #9cc9ff;border-radius:22px;padding:14px 18px;
+    font-size:20px;line-height:1.6}
+  .bubble:before{content:"";position:absolute;left:-14px;top:22px;border:12px solid transparent;border-right-color:#9cc9ff;border-left:0}
+  .bubble:after{content:"";position:absolute;left:-9px;top:24px;border:10px solid transparent;border-right-color:#eaf6ff;border-left:0}
+  .bubble p{margin:6px 0}
+  .hl{color:#e8603f}
+  .demo{background:#fff;border-radius:16px;padding:12px 14px 14px;margin:10px 0;border:2px solid #d6e6f7}
+  .demoLabel{font-size:16px;font-weight:800;color:#555;margin-bottom:6px}
+  .demoBox{position:relative;border:2px solid #bbb;border-radius:12px;padding:46px 14px 14px;font-size:16px;color:#888;min-height:110px;background:#fafafa}
+  .demoText{opacity:0;animation:fill 4s infinite}
+  .demoPop{position:absolute;top:8px;left:20px;background:#333;color:#fff;font-size:17px;font-weight:800;padding:6px 14px;border-radius:10px;
+    opacity:0;animation:pop 4s infinite}
+  .finger{position:absolute;font-size:38px;left:60%;top:50px;animation:press 4s infinite}
+  @keyframes press{0%{transform:translate(0,0) scale(1)}10%,45%{transform:translate(0,0) scale(.85)}55%{transform:translate(-110px,-46px) scale(1)}
+    62%{transform:translate(-110px,-46px) scale(.85)}70%,100%{transform:translate(-110px,-46px) scale(1);opacity:0}}
+  @keyframes pop{0%,40%{opacity:0}45%,62%{opacity:1}68%,100%{opacity:0}}
+  @keyframes fill{0%,64%{opacity:0}70%,100%{opacity:1;color:#333}}
+  #gear{background:none;border:none;font-size:15px;color:#b8ad98;cursor:pointer}
+  #teacher{display:none}
+  #teacher input{font-size:17px}
+  .small{font-size:15px;color:var(--sub);line-height:1.6}
+</style>
+</head>
+<body>
+<button id="home" class="homeBtn">🏠 처음으로</button>
+<header>
+  <h1>🎵 내 글로 노래 만들기 <span style="font-size:18px;color:#8b6cf0">베타</span></h1>
+  <p>손으로 쓴 글을 찍으면, 노래 가사로 바꿔 줘요!</p>
+</header>
+
+<main>
+  <!-- 1. 사진 -->
+  <section class="card" id="c1">
+    <div class="step"><div class="num">1</div><h2>내가 쓴 글 사진 넣기 📷</h2></div>
+    <input type="file" id="file" accept="image/*" capture="environment" hidden>
+    <input type="file" id="album" accept="image/*" hidden>
+    <div class="row pick2">
+      <button class="btn big" id="shoot">📷 사진 찍기<small>지금 카메라로 찍어요</small></button>
+      <button class="btn big purple" id="upload">🖼️ 사진 올리기<small>앨범에 있는 사진을 골라요</small></button>
+    </div>
+    <p class="hint" id="shootHint">글씨가 화면에 꽉 차게, 밝은 곳에서 찍은 사진이 좋아요.</p>
+
+    <!-- 글씨 부분 고르기 -->
+    <div class="subbox" id="cropBox">
+      <div class="subtitle">📐 글씨 부분만 골라요</div>
+      <p class="hint" style="margin:0 0 10px">노란 동그라미 4개를 손가락으로 끌어서 <b>글씨가 있는 종이의 네 귀퉁이</b>에 맞춰요.</p>
+      <div class="cropWrap"><canvas id="cropCv"></canvas></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn blue" id="doCrop">✅ 이대로 자르기</button>
+        <button class="btn ghost" id="reDetect">🔍 종이 다시 찾기</button>
+      </div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn ghost thin" id="noCrop">자르지 않고 사진 그대로 쓰기</button>
+      </div>
+    </div>
+
+    <!-- 보정 결과 -->
+    <div class="subbox" id="resultBox">
+      <div class="subtitle">✨ 글씨를 또렷하게 바꿨어요</div>
+      <img id="preview" alt="또렷하게 바꾼 사진">
+      <div class="row" style="margin-top:12px;align-items:center">
+        <label class="switch"><input type="checkbox" id="enhOn" checked> 글씨 또렷하게</label>
+        <button class="btn ghost thin" id="reCrop">📐 다시 고르기</button>
+        <button class="btn ghost thin" id="reRead">🤖 다시 읽기</button>
+      </div>
+    </div>
+    <div class="loading" id="loading">🤖 AI가 글씨를 읽고 있어요<span class="dot">.</span><span class="dot">.</span><span class="dot">.</span><span id="loadSec"></span></div>
+    <div class="err" id="err"></div>
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost" id="manual">✏️ 사진 없이 직접 쓸래요</button>
+    </div>
+  </section>
+
+  <!-- 2. 가사 확인 -->
+  <section class="card off" id="c2">
+    <div class="step"><div class="num">2</div><h2>내 가사 확인하기 ✏️</h2></div>
+    <div class="read" id="readBox"></div>
+    <label class="t" for="lyrics">고친 가사 (틀린 곳은 눌러서 고쳐요)</label>
+    <textarea id="lyrics" rows="5" placeholder="여기에 가사가 나와요"></textarea>
+    <label class="t" for="title">노래 제목</label>
+    <input type="text" id="title" placeholder="예: 나의 겨울 방학">
+    <div class="row" style="margin-top:14px">
+      <button class="btn green" id="ok2">👍 좋아요! 다음으로</button>
+    </div>
+  </section>
+
+  <!-- 3. 분위기 -->
+  <section class="card off" id="c3">
+    <div class="step"><div class="num">3</div><h2>노래 분위기 고르기 🎨</h2></div>
+    <div class="moods" id="moods"></div>
+  </section>
+
+  <!-- 4. Suno -->
+  <section class="card off" id="c4">
+    <div class="step"><div class="num">4</div><h2>Suno에서 노래 만들기 🎤</h2></div>
+    <button class="btn big blue" id="goSuno">🚀 가사 복사하고 Suno 열기</button>
+
+    <div class="helper">
+      <div class="animal">🐰</div>
+      <div class="bubble">
+        <p>안녕! 나는 토끼야 🥕<br>
+        Suno에 가면 <b>가사 칸</b>을 손가락으로<br>
+        <b class="hl">2초 동안 꾸욱~</b> 눌러 봐!</p>
+        <p>그러면 아래 그림처럼<br><b class="hl">[붙여넣기]</b> 버튼이 뿅! 하고 나와.</p>
+
+        <div class="demo" aria-hidden="true">
+          <div class="demoLabel">가사 (Lyrics)</div>
+          <div class="demoBox">
+            <div class="demoPop">📋 붙여넣기</div>
+            <span class="demoText">[happy children's song]<br>나는 어제 친구들과…</span>
+            <span class="finger">👆</span>
+          </div>
+        </div>
+
+        <p>그 버튼을 <b class="hl">톡!</b> 누르면<br>맨 위 가사 칸에 내 노래 가사가 쏙 들어가! 🎶<br>
+        그다음 <b>Create</b>를 누르면 노래가 만들어져!</p>
+      </div>
+    </div>
+    <div class="guide">
+      <b>Suno에서 이렇게 해요</b>
+      <ol>
+        <li>Suno가 열리면 <b>Custom</b>(사용자 지정)을 눌러요.</li>
+        <li><b>가사(Lyrics)</b> 칸을 손가락으로 <b>꾹</b> 누르고 → <b>붙여넣기</b>를 눌러요.</li>
+        <li><b>Create</b>(만들기)를 누르면 끝! 🎉</li>
+      </ol>
+      <p class="small" style="margin:8px 0 0">노래 분위기는 가사 맨 위 [ ] 안에 같이 들어가 있어서 따로 넣지 않아도 돼요.</p>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="cpLyrics">📋 다시 복사하기</button>
+      <button class="btn ghost" id="cpTitle">🏷️ 제목 복사 (선택)</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="btn ghost" id="reset">🔄 처음부터 다시 하기</button>
+    </div>
+  </section>
+
+  <!-- 선생님 설정 -->
+  <section class="card" id="teacher">
+    <div class="step"><div class="num">⚙️</div><h2>선생님 설정</h2></div>
+    <label class="t" for="keyIn">Gemini API 키</label>
+    <input type="text" id="keyIn" placeholder="AIza... 로 시작하는 키" autocomplete="off">
+    <p class="small">키는 이 기기에만 저장돼요. 키 받는 곳: aistudio.google.com → Get API key</p>
+    <div class="row" style="margin-top:10px">
+      <button class="btn green" id="saveKey">💾 저장</button>
+      <button class="btn blue" id="copyLink">🔗 학생용 링크 복사</button>
+      <button class="btn ghost" id="closeT">닫기</button>
+    </div>
+    <p class="small">학생용 링크를 아이들 태블릿에서 한 번만 열면, 그 태블릿에 키가 자동으로 저장돼요.<br>
+    ⚠️ 이 링크에는 키가 들어 있으니 반 밖으로 공유하지 마세요.</p>
+  </section>
+</main>
+
+<footer><button id="gear">⚙️ 선생님</button></footer>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ★★★ 여기에 Firebase 설정(firebaseConfig)을 붙여 넣어 주세요 ★★★
+  // Firebase 콘솔 → 프로젝트 설정 → 내 앱(웹) → SDK 설정 및 구성 → '구성'에 나오는 내용
+  const FIREBASE_CONFIG = {
+    apiKey: "AIzaSyA_oifyNu_frloB0Vdciz_0aOA_QK525FQ",
+    authDomain: "mysongmaker-73da9.firebaseapp.com",
+    projectId: "mysongmaker-73da9",
+    storageBucket: "mysongmaker-73da9.firebasestorage.app",
+    messagingSenderId: "541479451669",
+    appId: "1:541479451669:web:5356fe173c92be6404e21c"
+  };
+
+  // ★ (예비 길) Google AI Studio에서 받은 Gemini API 키를 아래 "" 안에 넣으면,
+  //   Firebase가 안 될 때 이 키로 바로 읽어요. (AIza... 로 시작)
+  const GEMINI_KEY = "";
+
+  const $ = id => document.getElementById(id);
+  const LS_KEY = 'songbeta_gemini_key';
+  const LS_DRAFT = 'songbeta_draft';
+  const SUNO_URL = 'https://suno.com/create';
+  const MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-3.7-flash', 'gemini-3.6-flash', 'gemini-flash-latest', 'gemini-2.5-flash'];
+
+  const MOODS = [
+    { id:'happy',  name:'🎈 신나는 동요',   desc:'밝고 즐거운 어린이 노래', style:"happy bright children's song, cheerful, kids choir, Korean" },
+    { id:'calm',   name:'🌙 잔잔한 노래',   desc:'피아노와 따뜻한 목소리',   style:"gentle soft ballad, piano, warm vocal, Korean children's song" },
+    { id:'march',  name:'🥁 씩씩한 행진곡', desc:'힘차고 씩씩하게',          style:"upbeat march, drums, brass band, energetic, Korean kids song" },
+    { id:'kpop',   name:'✨ 반짝 K-pop',    desc:'춤추고 싶은 노래',          style:"bright K-pop, dance pop, catchy chorus, Korean" },
+    { id:'rock',   name:'🎸 통통 록',       desc:'기타가 신나는 노래',        style:"fun pop rock, electric guitar, energetic, Korean kids" },
+    { id:'cute',   name:'🧸 귀여운 노래',   desc:'통통 튀는 귀여운 느낌',     style:"cute playful song, ukulele, glockenspiel, Korean children's song" }
+  ];
+
+  const PROMPT = `이 사진은 한국 초등학생이 손으로 쓴 노래 가사(3~4줄 정도)입니다.
+1) 사진의 글씨를 줄 바꿈까지 그대로 읽어 주세요. (read)
+2) 맞춤법, 띄어쓰기, 잘못 쓴 글자만 바르게 고쳐 주세요. (fixed)
+- 학생이 쓴 낱말과 뜻은 최대한 그대로 둡니다. 새로운 내용을 덧붙이지 마세요.
+- 줄 바꿈은 학생이 쓴 대로 유지합니다.
+- 글씨를 알아볼 수 없는 부분은 앞뒤 문맥에 가장 자연스러운 말로 짐작해서 씁니다.
+- 사진에 글씨가 없으면 read와 fixed를 빈 문자열로 둡니다.
+JSON으로만 답하세요: {"read":"...","fixed":"..."}`;
+
+  let state = { lyrics:'', title:'', mood:'' };
+
+  // ---------- 저장 ----------
+  function getKey(){ if (GEMINI_KEY) return GEMINI_KEY; try{ return localStorage.getItem(LS_KEY) || ''; }catch(e){ return ''; } }
+  function setKey(k){ try{ localStorage.setItem(LS_KEY, k); }catch(e){} }
+  function saveDraft(){ try{ localStorage.setItem(LS_DRAFT, JSON.stringify(state)); }catch(e){} }
+  function loadDraft(){ try{ return JSON.parse(localStorage.getItem(LS_DRAFT) || 'null'); }catch(e){ return null; } }
+
+  // 링크(#key=...)로 들어오면 키 저장
+  const m = location.hash.match(/key=([^&]+)/);
+  if (m) {
+    setKey(decodeURIComponent(m[1]));
+    history.replaceState(null, '', location.pathname + location.search);
+    setTimeout(() => toast('✅ 이 태블릿에 AI 키가 저장됐어요'), 300);
+  }
+
+  // ---------- 화면 ----------
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+  function unlock(n){
+    for (let i = 2; i <= 4; i++) $('c'+i).classList.toggle('off', i > n);
+    if (n > 1) setTimeout(() => $('c'+n).scrollIntoView({behavior:'smooth', block:'start'}), 80);
+  }
+  function showErr(msg){ const e = $('err'); e.textContent = msg; e.style.display = msg ? 'block' : 'none'; }
+
+  // 분위기 버튼
+  MOODS.forEach(md => {
+    const b = document.createElement('button');
+    b.className = 'mood'; b.dataset.id = md.id;
+    b.innerHTML = `${md.name}<small>${md.desc}</small>`;
+    b.onclick = () => {
+      state.mood = md.id; saveDraft();
+      document.querySelectorAll('.mood').forEach(x => x.classList.toggle('on', x.dataset.id === md.id));
+      unlock(4);
+    };
+    $('moods').appendChild(b);
+  });
+  const moodStyle = () => (MOODS.find(x => x.id === state.mood) || MOODS[0]).style;
+  // Suno 가사 칸 하나에 붙여 넣으면 되도록: 맨 위 [ ] 안에 분위기를 넣어요 (대괄호 안은 노래로 부르지 않아요)
+  const sunoText = () => '[' + moodStyle() + ']\n' + (state.lyrics || $('lyrics').value).trim();
+
+  // ---------- 사진 → AI ----------
+  $('shoot').onclick = () => $('file').click();
+  // ===== 사진 불러오기 → 글씨 부분 고르기 → 또렷하게 → AI =====
+  let srcCv = null, quad = null, cropped = null, enhanced = null;
+
+  $('upload').onclick = () => $('album').click();
+  $('album').onchange = e => handlePhoto(e);
+  $('file').onchange = e => handlePhoto(e);
+  async function handlePhoto(e){
+    const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+    showErr('');
+    $('resultBox').style.display = 'none';
+    try {
+      srcCv = await loadToCanvas(f, 2000);
+    } catch (err) { showErr(err.message); return; }
+    quad = detectPaper(srcCv);
+    $('cropBox').style.display = 'block';
+    drawCrop();
+    setTimeout(() => $('cropBox').scrollIntoView({behavior:'smooth', block:'start'}), 80);
+  };
+
+  function loadToCanvas(file, max){
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const s = Math.min(1, max / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * s); c.height = Math.round(img.height * s);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url); res(c);
+      };
+      img.onerror = () => rej(new Error('사진을 열지 못했어요. 다시 찍어 주세요.'));
+      img.src = url;
+    });
+  }
+
+  // --- 종이 자동 찾기: 밝은 영역 중 가장 큰 덩어리의 네 귀퉁이 ---
+  function detectPaper(cv){
+    const W = cv.width, H = cv.height;
+    const fallback = () => {
+      const mx = W * 0.06, my = H * 0.06;
+      return [{x:mx,y:my},{x:W-mx,y:my},{x:W-mx,y:H-my},{x:mx,y:H-my}];
+    };
+    try {
+      const s = 180 / Math.max(W, H), w = Math.max(2, Math.round(W*s)), h = Math.max(2, Math.round(H*s));
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const x = c.getContext('2d'); x.drawImage(cv, 0, 0, w, h);
+      const d = x.getImageData(0, 0, w, h).data;
+      const g = new Uint8Array(w*h), hist = new Array(256).fill(0);
+      for (let i = 0; i < w*h; i++) {
+        const r = d[i*4], gg = d[i*4+1], b = d[i*4+2];
+        // 밝고 색이 적은 곳(흰 종이)일수록 높은 값
+        const v = Math.max(0, (r*0.3 + gg*0.59 + b*0.11) - (Math.max(r,gg,b) - Math.min(r,gg,b)) * 0.2) | 0;
+        g[i] = v; hist[v]++;
+      }
+      // Otsu 문턱값
+      let sum = 0; for (let i = 0; i < 256; i++) sum += i*hist[i];
+      let sB = 0, wB = 0, best = 0, th = 128, N = w*h;
+      for (let i = 0; i < 256; i++) {
+        wB += hist[i]; if (!wB) continue; const wF = N - wB; if (!wF) break;
+        sB += i*hist[i]; const mB = sB/wB, mF = (sum-sB)/wF, v = wB*wF*(mB-mF)*(mB-mF);
+        if (v > best) { best = v; th = i; }
+      }
+      // 가장 큰 밝은 덩어리
+      const lab = new Int32Array(w*h).fill(-1); let bestId = -1, bestSize = 0, bestScore = -1, id = 0;
+      const stack = [];
+      for (let i = 0; i < w*h; i++) {
+        if (g[i] <= th || lab[i] !== -1) continue;
+        let size = 0, sx = 0, sy = 0; stack.push(i); lab[i] = id;
+        while (stack.length) {
+          const p = stack.pop(); size++;
+          const px = p % w, py = (p / w) | 0; sx += px; sy += py;
+          const nb = [px>0?p-1:-1, px<w-1?p+1:-1, py>0?p-w:-1, py<h-1?p+w:-1];
+          for (const q of nb) if (q >= 0 && lab[q] === -1 && g[q] > th) { lab[q] = id; stack.push(q); }
+        }
+        // 화면 가운데에 가까운 덩어리를 더 좋아하기
+        const dc = Math.hypot(sx/size/w - 0.5, sy/size/h - 0.5);
+        const score = size / (1 + 4*dc);
+        if (size >= w*h*0.02 && score > bestScore) { bestScore = score; bestSize = size; bestId = id; }
+        id++;
+      }
+      if (bestId < 0) return fallback();
+      let tl=null,tr=null,br=null,bl=null, a=1e9,b2=-1e9,c2=-1e9,d2=1e9;
+      for (let i = 0; i < w*h; i++) {
+        if (lab[i] !== bestId) continue;
+        const px = i % w, py = (i / w) | 0;
+        if (px+py < a)  { a = px+py;  tl = [px,py]; }
+        if (px+py > b2) { b2 = px+py; br = [px,py]; }
+        if (px-py > c2) { c2 = px-py; tr = [px,py]; }
+        if (px-py < d2) { d2 = px-py; bl = [px,py]; }
+      }
+      const q = [tl,tr,br,bl].map(([px,py]) => ({x: Math.min(W, Math.max(0, (px+0.5)/s)), y: Math.min(H, Math.max(0, (py+0.5)/s))}));
+      // 너무 납작하면 기본값
+      const area = Math.abs((q[0].x*q[1].y-q[1].x*q[0].y)+(q[1].x*q[2].y-q[2].x*q[1].y)+(q[2].x*q[3].y-q[3].x*q[2].y)+(q[3].x*q[0].y-q[0].x*q[3].y))/2;
+      if (area < W*H*0.02) return fallback();
+      return q;
+    } catch (e) { return fallback(); }
+  }
+
+  // --- 자르기 화면 그리기 ---
+  let view = { s:1 }, dragIdx = -1;
+  function drawCrop(){
+    if (!srcCv) return;
+    const cv = $('cropCv'), wrap = cv.parentElement;
+    const maxW = wrap.clientWidth, maxH = Math.max(300, window.innerHeight * 0.62);
+    const s = Math.min(maxW / srcCv.width, maxH / srcCv.height);
+    const dw = Math.round(srcCv.width * s), dh = Math.round(srcCv.height * s);
+    const dpr = window.devicePixelRatio || 1;
+    cv.style.width = dw + 'px'; cv.style.height = dh + 'px';
+    cv.width = Math.round(dw * dpr); cv.height = Math.round(dh * dpr);
+    view.s = s;
+    const x = cv.getContext('2d');
+    x.setTransform(dpr, 0, 0, dpr, 0, 0);
+    x.drawImage(srcCv, 0, 0, dw, dh);
+    const P = quad.map(p => ({x: p.x*s, y: p.y*s}));
+    // 바깥 어둡게
+    x.fillStyle = 'rgba(0,0,0,.45)';
+    x.beginPath(); x.rect(0, 0, dw, dh);
+    x.moveTo(P[0].x, P[0].y); for (let i = 3; i >= 0; i--) x.lineTo(P[i].x, P[i].y); x.closePath();
+    x.fill('evenodd');
+    // 선
+    x.strokeStyle = '#f6c64a'; x.lineWidth = 3;
+    x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y)); x.closePath(); x.stroke();
+    // 동그라미
+    P.forEach((p, i) => {
+      x.beginPath(); x.arc(p.x, p.y, dragIdx === i ? 16 : 13, 0, Math.PI*2);
+      x.fillStyle = '#f6c64a'; x.fill(); x.lineWidth = 3; x.strokeStyle = '#fff'; x.stroke();
+    });
+    // 끄는 중이면 돋보기
+    if (dragIdx >= 0) {
+      const p = quad[dragIdx], R = 60, Z = 2.5;
+      const cx = p.x*s < dw/2 ? dw - R - 10 : R + 10, cy = R + 10;
+      x.save(); x.beginPath(); x.arc(cx, cy, R, 0, Math.PI*2); x.clip();
+      x.fillStyle = '#fff'; x.fillRect(cx-R, cy-R, 2*R, 2*R);
+      const sw = (2*R) / (s*Z);
+      x.drawImage(srcCv, p.x - sw/2, p.y - sw/2, sw, sw, cx-R, cy-R, 2*R, 2*R);
+      x.restore();
+      x.beginPath(); x.arc(cx, cy, R, 0, Math.PI*2); x.lineWidth = 4; x.strokeStyle = '#f6c64a'; x.stroke();
+      x.beginPath(); x.moveTo(cx-10, cy); x.lineTo(cx+10, cy); x.moveTo(cx, cy-10); x.lineTo(cx, cy+10);
+      x.lineWidth = 2; x.strokeStyle = '#ff3b3b'; x.stroke();
+    }
+  }
+  function ptr(e){
+    const r = $('cropCv').getBoundingClientRect();
+    return { x: (e.clientX - r.left) / view.s, y: (e.clientY - r.top) / view.s };
+  }
+  $('cropCv').addEventListener('pointerdown', e => {
+    if (!quad) return;
+    const p = ptr(e), hit = 44 / view.s;
+    let bi = -1, bd = 1e9;
+    quad.forEach((q, i) => { const dd = Math.hypot(q.x-p.x, q.y-p.y); if (dd < bd) { bd = dd; bi = i; } });
+    if (bd > hit) return;
+    dragIdx = bi; $('cropCv').setPointerCapture(e.pointerId); e.preventDefault(); drawCrop();
+  });
+  $('cropCv').addEventListener('pointermove', e => {
+    if (dragIdx < 0) return;
+    const p = ptr(e);
+    quad[dragIdx] = { x: Math.min(srcCv.width, Math.max(0, p.x)), y: Math.min(srcCv.height, Math.max(0, p.y)) };
+    drawCrop();
+  });
+  const endDrag = () => { if (dragIdx >= 0) { dragIdx = -1; drawCrop(); } };
+  $('cropCv').addEventListener('pointerup', endDrag);
+  $('cropCv').addEventListener('pointercancel', endDrag);
+  window.addEventListener('resize', () => { if ($('cropBox').style.display === 'block') drawCrop(); });
+
+  $('reDetect').onclick = () => { quad = detectPaper(srcCv); drawCrop(); };
+  $('doCrop').onclick = () => {
+    $('doCrop').disabled = true;
+    setTimeout(() => { // 화면이 멈추지 않게 살짝 미루기
+      try { finishCrop(warp(srcCv, quad)); } finally { $('doCrop').disabled = false; }
+    }, 30);
+  };
+  $('noCrop').onclick = () => finishCrop(srcCv);
+  $('reCrop').onclick = () => {
+    $('resultBox').style.display = 'none'; $('cropBox').style.display = 'block'; drawCrop();
+    $('cropBox').scrollIntoView({behavior:'smooth', block:'start'});
+  };
+  $('enhOn').onchange = () => showResult();
+  $('reRead').onclick = () => runAI();
+
+  function finishCrop(cv){
+    cropped = cv; enhanced = enhance(cv);
+    $('cropBox').style.display = 'none';
+    $('resultBox').style.display = 'block';
+    showResult();
+    $('resultBox').scrollIntoView({behavior:'smooth', block:'start'});
+    runAI();
+  }
+  function currentCv(){ return $('enhOn').checked ? enhanced : cropped; }
+  function showResult(){ $('preview').src = currentCv().toDataURL('image/jpeg', 0.9); }
+
+  // --- 비스듬한 종이를 반듯하게 펴기 (원근 보정) ---
+  function solve(A, b){
+    const n = b.length, M = A.map((r, i) => [...r, b[i]]);
+    for (let c = 0; c < n; c++) {
+      let p = c; for (let r = c+1; r < n; r++) if (Math.abs(M[r][c]) > Math.abs(M[p][c])) p = r;
+      [M[c], M[p]] = [M[p], M[c]];
+      for (let r = 0; r < n; r++) {
+        if (r === c) continue; const f = M[r][c] / M[c][c];
+        for (let k = c; k <= n; k++) M[r][k] -= f * M[c][k];
+      }
+    }
+    return M.map((r, i) => r[n] / r[i]);
+  }
+  function warp(src, q){
+    const dist = (a, b) => Math.hypot(a.x-b.x, a.y-b.y);
+    let W = Math.max(dist(q[0], q[1]), dist(q[3], q[2])), H = Math.max(dist(q[0], q[3]), dist(q[1], q[2]));
+    const sc = Math.min(1, 1600 / Math.max(W, H)); W = Math.max(10, Math.round(W*sc)); H = Math.max(10, Math.round(H*sc));
+    const dst = [[0,0],[W,0],[W,H],[0,H]], A = [], b = [];
+    for (let i = 0; i < 4; i++) {
+      const [x, y] = dst[i], X = q[i].x, Y = q[i].y;
+      A.push([x, y, 1, 0, 0, 0, -x*X, -y*X]); b.push(X);
+      A.push([0, 0, 0, x, y, 1, -x*Y, -y*Y]); b.push(Y);
+    }
+    const h = solve(A, b);
+    const sw = src.width, shh = src.height;
+    const sd = src.getContext('2d').getImageData(0, 0, sw, shh).data;
+    const out = document.createElement('canvas'); out.width = W; out.height = H;
+    const ox = out.getContext('2d'), od = ox.createImageData(W, H), o = od.data;
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const dd = h[6]*x + h[7]*y + 1;
+      let sx = (h[0]*x + h[1]*y + h[2]) / dd, sy = (h[3]*x + h[4]*y + h[5]) / dd;
+      sx = Math.min(sw-1.001, Math.max(0, sx)); sy = Math.min(shh-1.001, Math.max(0, sy));
+      const x0 = sx|0, y0 = sy|0, fx = sx-x0, fy = sy-y0;
+      const i00 = (y0*sw + x0)*4, i10 = i00+4, i01 = i00+sw*4, i11 = i01+4, oi = (y*W + x)*4;
+      for (let c = 0; c < 3; c++)
+        o[oi+c] = (sd[i00+c]*(1-fx) + sd[i10+c]*fx)*(1-fy) + (sd[i01+c]*(1-fx) + sd[i11+c]*fx)*fy;
+      o[oi+3] = 255;
+    }
+    ox.putImageData(od, 0, 0);
+    return out;
+  }
+
+  // --- 글씨 또렷하게: 그림자·종이색을 하얗게, 글씨는 진하게 ---
+  function enhance(src){
+    const w = src.width, h = src.height;
+    const id = src.getContext('2d').getImageData(0, 0, w, h), d = id.data;
+    const g = new Float32Array(w*h);
+    for (let i = 0; i < w*h; i++) g[i] = d[i*4]*0.299 + d[i*4+1]*0.587 + d[i*4+2]*0.114;
+    // 종이 밝기(배경) 추정: 칸마다 가장 밝은 값
+    const B = Math.max(8, Math.round(Math.max(w, h) / 36));
+    const bw = Math.ceil(w / B), bh = Math.ceil(h / B);
+    let bg = new Float32Array(bw*bh);
+    for (let by = 0; by < bh; by++) for (let bx = 0; bx < bw; bx++) {
+      let m = 0;
+      for (let y = by*B; y < Math.min(h, (by+1)*B); y += 2)
+        for (let x = bx*B; x < Math.min(w, (bx+1)*B); x += 2) if (g[y*w+x] > m) m = g[y*w+x];
+      bg[by*bw+bx] = Math.max(m, 40);
+    }
+    for (let k = 0; k < 2; k++) { // 부드럽게
+      const nb = new Float32Array(bw*bh);
+      for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) {
+        let s = 0, n = 0;
+        for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+          const yy = y+dy, xx = x+dx; if (yy < 0 || xx < 0 || yy >= bh || xx >= bw) continue;
+          s += bg[yy*bw+xx]; n++;
+        }
+        nb[y*bw+x] = s / n;
+      }
+      bg = nb;
+    }
+    for (let y = 0; y < h; y++) {
+      let fy = (y + 0.5) / B - 0.5; fy = Math.min(bh-1, Math.max(0, fy));
+      const y0 = fy|0, y1 = Math.min(bh-1, y0+1), ty = fy - y0;
+      for (let x = 0; x < w; x++) {
+        let fx = (x + 0.5) / B - 0.5; fx = Math.min(bw-1, Math.max(0, fx));
+        const x0 = fx|0, x1 = Math.min(bw-1, x0+1), tx = fx - x0;
+        const b0 = bg[y0*bw+x0]*(1-tx) + bg[y0*bw+x1]*tx, b1 = bg[y1*bw+x0]*(1-tx) + bg[y1*bw+x1]*tx;
+        const v = g[y*w+x] / (b0*(1-ty) + b1*ty);
+        let n = (v - 0.5) / (0.86 - 0.5); n = n < 0 ? 0 : n > 1 ? 1 : n;
+        const out = 255 * Math.pow(n, 1.7);
+        const i = (y*w+x)*4; d[i] = d[i+1] = d[i+2] = out; d[i+3] = 255;
+      }
+    }
+    const out = document.createElement('canvas'); out.width = w; out.height = h;
+    out.getContext('2d').putImageData(id, 0, 0);
+    return out;
+  }
+
+  // --- AI에게 읽기 ---
+  async function runAI(){
+    showErr('');
+    if (!hasFirebase() && !getKey()) {
+      showErr('AI 연결 설정이 아직 안 됐어요. 선생님께 말해 주세요! (지금은 "직접 쓸래요"를 눌러 써도 돼요)');
+      return;
+    }
+    const cv = currentCv(); if (!cv) return;
+    $('loading').style.display = 'block'; $('shoot').disabled = true; $('upload').disabled = true; $('reRead').disabled = true;
+    const t0 = Date.now(), lt = $('loadSec');
+    clearInterval(runAI._t); lt.textContent = '';
+    runAI._t = setInterval(() => { lt.textContent = ' (' + Math.round((Date.now() - t0) / 1000) + '초)'; }, 1000);
+    try {
+      const b64 = canvasToB64(cv);
+      const r = await askAI(b64);
+      if (!r.fixed && !r.read) throw new Error('글씨를 찾지 못했어요. 글씨가 잘 보이게 다시 찍어 볼까요?');
+      $('readBox').textContent = '🤖 AI가 읽은 글\n' + (r.read || '');
+      $('readBox').style.display = 'block';
+      $('lyrics').value = (r.fixed || r.read).trim();
+      state.lyrics = $('lyrics').value; saveDraft();
+      unlock(2);
+    } catch (err) {
+      showErr(err.message || '문제가 생겼어요. 다시 해 볼까요?');
+    } finally {
+      clearInterval(runAI._t);
+      $('loading').style.display = 'none'; $('shoot').disabled = false; $('upload').disabled = false; $('reRead').disabled = false;
+    }
+  }
+
+  function canvasToB64(cv, max = 1280){
+    let c = cv;
+    const s = Math.min(1, max / Math.max(cv.width, cv.height));
+    if (s < 1) {
+      c = document.createElement('canvas');
+      c.width = Math.round(cv.width * s); c.height = Math.round(cv.height * s);
+      c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
+    }
+    return c.toDataURL('image/jpeg', 0.88).split(',')[1];
+  }
+
+  // ===== AI: Firebase가 설정돼 있으면 Firebase로, 아니면 Gemini 키로 =====
+  const hasFirebase = () => !!(FIREBASE_CONFIG && FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+  let fbAI = null;
+  async function askFirebase(b64){
+    if (!fbAI) {
+      const V = '12.0.0';
+      const appMod = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-app.js`);
+      const aiMod  = await import(`https://www.gstatic.com/firebasejs/${V}/firebase-ai.js`);
+      const app = appMod.getApps().length ? appMod.getApp() : appMod.initializeApp(FIREBASE_CONFIG);
+      fbAI = { mod: aiMod, ai: aiMod.getAI(app, { backend: new aiMod.GoogleAIBackend() }) };
+    }
+    let last = '';
+    for (const m of MODELS) {
+      try {
+        const model = fbAI.mod.getGenerativeModel(fbAI.ai, {
+          model: m, generationConfig: { responseMimeType: 'application/json' }
+        });
+        const res = await Promise.race([
+          model.generateContent([PROMPT, { inlineData: { data: b64, mimeType: 'image/jpeg' } }]),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('시간 초과')), 40000))
+        ]);
+        return parseJson(res.response.text());
+      } catch (e) { if (!last) last = m + ': ' + (e.message || String(e)); }
+    }
+    throw new Error('AI가 지금 바빠요. 잠시 뒤에 다시 해 볼까요? (' + last + ')');
+  }
+  async function askAI(b64){
+    if (hasFirebase()) {
+      try { return await askFirebase(b64); }
+      catch (e) {
+        console.warn('Firebase 실패:', e);
+        if (getKey()) return askGemini(b64);   // 예비 길
+        throw e;
+      }
+    }
+    return askGemini(b64);
+  }
+
+  async function askGemini(b64){
+    const key = getKey(); let last = '';
+    for (const model of MODELS) {
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(key)}`, {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({
+            contents:[{ parts:[ {text:PROMPT}, {inline_data:{mime_type:'image/jpeg', data:b64}} ] }],
+            generationConfig:{ responseMimeType:'application/json' }
+          })
+        });
+        const j = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          last = (j.error && j.error.message) || ('오류 ' + res.status);
+          if (/API key/i.test(last)) throw new Error('AI 키가 맞지 않아요. 선생님께 말해 주세요.');
+          continue; // 다른 모델로 다시 시도
+        }
+        const text = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+        return parseJson(text);
+      } catch (e) {
+        if (/AI 키/.test(e.message)) throw e;
+        last = e.message;
+      }
+    }
+    throw new Error('AI가 지금 바빠요. 잠시 뒤에 다시 해 볼까요? (' + last + ')');
+  }
+  function parseJson(t){
+    try { return JSON.parse(t); } catch(e) {}
+    const mm = t.match(/\{[\s\S]*\}/);
+    if (mm) { try { return JSON.parse(mm[0]); } catch(e) {} }
+    return { read:t, fixed:t };
+  }
+
+  // ---------- 직접 쓰기 ----------
+  $('manual').onclick = () => { $('readBox').style.display = 'none'; unlock(2); setTimeout(() => $('lyrics').focus(), 400); };
+
+  // ---------- 2단계 ----------
+  $('lyrics').oninput = () => { state.lyrics = $('lyrics').value; saveDraft(); };
+  $('title').oninput  = () => { state.title  = $('title').value;  saveDraft(); };
+  $('ok2').onclick = () => {
+    if (!$('lyrics').value.trim()) { toast('가사를 먼저 써 주세요 ✏️'); return; }
+    unlock(3);
+  };
+
+  // ---------- 복사 ----------
+  function copy(text){
+    let ok = false;
+    try { // 바로 복사 (태블릿에서도 잘 되게)
+      const ta = document.createElement('textarea');
+      ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, text.length);
+      ok = document.execCommand('copy'); document.body.removeChild(ta);
+    } catch(e) {}
+    try { navigator.clipboard && navigator.clipboard.writeText(text); ok = true; } catch(e) {}
+    return ok;
+  }
+  $('goSuno').onclick = () => {
+    copy(sunoText());
+    toast('📋 복사 완료! Suno 가사 칸에 붙여넣기만 하면 돼요');
+    window.open(SUNO_URL, '_blank');
+  };
+  $('cpLyrics').onclick = () => { copy(sunoText()); toast('📋 다시 복사했어요'); };
+  $('cpTitle').onclick  = () => {
+    const t = ($('title').value || '').trim();
+    if (!t) { toast('제목을 먼저 써 주세요 🏷️'); return; }
+    copy(t); toast('🏷️ 제목을 복사했어요');
+  };
+  function resetAll(){
+    state = { lyrics:'', title:'', mood:'' }; saveDraft();
+    $('file').value = ''; $('preview').removeAttribute('src');
+    $('enhOn').checked = true; $('loading').style.display = 'none';
+    $('lyrics').value = ''; $('title').value = ''; $('readBox').style.display = 'none';
+    $('cropBox').style.display = 'none'; $('resultBox').style.display = 'none';
+    srcCv = cropped = enhanced = null; $('album').value = '';
+    document.querySelectorAll('.mood').forEach(x => x.classList.remove('on'));
+    showErr(''); unlock(1); window.scrollTo({top:0, behavior:'smooth'});
+    toast('🏠 처음으로 돌아왔어요!');
+  }
+  $('reset').onclick = resetAll;
+  $('home').onclick = resetAll;
+
+  // ---------- 선생님 설정 ----------
+  $('gear').onclick = () => { $('teacher').style.display = 'block'; $('keyIn').value = getKey(); $('teacher').scrollIntoView({behavior:'smooth'}); };
+  $('closeT').onclick = () => { $('teacher').style.display = 'none'; };
+  $('saveKey').onclick = () => { setKey($('keyIn').value.trim()); toast('💾 저장했어요'); };
+  $('copyLink').onclick = () => {
+    const k = $('keyIn').value.trim() || getKey();
+    if (!k) { toast('키를 먼저 넣어 주세요'); return; }
+    setKey(k);
+    copy(location.origin + location.pathname + '#key=' + encodeURIComponent(k));
+    toast('🔗 학생용 링크를 복사했어요');
+  };
+
+  // ---------- 이어하기 (Suno 갔다 와도 그대로) ----------
+  const d = loadDraft();
+  if (d && d.lyrics) {
+    state = Object.assign(state, d);
+    $('lyrics').value = d.lyrics; $('title').value = d.title || '';
+    if (d.mood) {
+      document.querySelectorAll('.mood').forEach(x => x.classList.toggle('on', x.dataset.id === d.mood));
+      unlock(4);
+    } else unlock(3);
+    window.scrollTo(0, 0);
+  }
+})();
+</script>
+</body>
+</html>
